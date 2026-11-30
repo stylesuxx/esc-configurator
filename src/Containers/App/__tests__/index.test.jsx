@@ -846,3 +846,245 @@ describe('App with a settings file', () => {
     expect(app.serial.writeSettings).not.toHaveBeenCalled();
   });
 });
+
+describe('App editing a settings file offline', () => {
+  const bluejay = (index, settings = {}) => ({
+    index,
+    firmwareName: 'Bluejay',
+    layoutRevision: '208',
+    settings: {
+      NAME: 'Bluejay',
+      LAYOUT: '#J_H_40#',
+      LAYOUT_REVISION: 208,
+      MAIN_REVISION: 0,
+      SUB_REVISION: 21,
+      BEEP_STRENGTH: 40,
+      MOTOR_DIRECTION: 1,
+      ...settings,
+    },
+  });
+
+  const fileText = (escs, count = escs.length) => {
+    const { buildSettingsFile } = require('../../../utils/SettingsFile');
+
+    return JSON.stringify(buildSettingsFile(escs, count));
+  };
+
+  const readBlob = (blob) => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(JSON.parse(e.target.result));
+    reader.readAsText(blob);
+  });
+
+  let createObjectURL;
+  let click;
+
+  beforeEach(() => {
+    createObjectURL = URL.createObjectURL;
+    URL.createObjectURL = jest.fn(() => 'blob:settings');
+    click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => null);
+  });
+
+  afterEach(() => {
+    const {
+      setConnected, setIndividual, setMaster,
+    } = require('../escsSlice');
+    const { setOpen } = require('../serialSlice');
+
+    URL.createObjectURL = createObjectURL;
+    click.mockRestore();
+    store.dispatch(setIndividual([]));
+    store.dispatch(setMaster({}));
+    store.dispatch(setConnected(0));
+    store.dispatch(setOpen(false));
+    store.dispatch(resetState());
+  });
+
+  const setup = () => {
+    const { App: AppClass } = require('../');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.serial = {
+      open: jest.fn(),
+      writeSettings: jest.fn(),
+    };
+
+    return app;
+  };
+
+  it('should show the ESCs of the file without any port', () => {
+    const app = setup();
+
+    app.openSettingsFile(fileText([bluejay(0), bluejay(1)], 4));
+
+    const { escs } = store.getState();
+    expect(store.getState().state.isOffline).toBeTruthy();
+    expect(store.getState().serial.open).toBeFalsy();
+    expect(escs.individual.map((esc) => esc.index)).toEqual([0, 1]);
+    expect(escs.master.BEEP_STRENGTH).toEqual(40);
+    expect(escs.connected).toEqual(4);
+    expect(app.addLogMessage).toHaveBeenCalledWith('settingsFileOpened', { count: 2 });
+    expect(app.serial.open).not.toHaveBeenCalled();
+  });
+
+  it('should only allow editing while offline', () => {
+    const {
+      selectCanEdit, selectCanFlash,
+    } = require('../stateSlice');
+    const app = setup();
+
+    app.openSettingsFile(fileText([bluejay(0)]));
+
+    expect(selectCanEdit(store.getState())).toBeTruthy();
+    expect(selectCanFlash(store.getState())).toBeFalsy();
+  });
+
+  it('should not open a file while connected or connecting', () => {
+    const { setOpen } = require('../serialSlice');
+    const app = setup();
+    const text = fileText([bluejay(0)]);
+
+    store.dispatch(setOpen(true));
+    app.openSettingsFile(text);
+    store.dispatch(setOpen(false));
+
+    store.dispatch(setConnecting(true));
+    app.openSettingsFile(text);
+
+    expect(app.addLogMessage.mock.calls.filter((call) => call[0] === 'settingsFileOpenNotAllowed')).toHaveLength(2);
+    expect(store.getState().state.isOffline).toBeFalsy();
+    expect(store.getState().escs.individual).toHaveLength(0);
+  });
+
+  it('should not open a file that is not a settings file or shows no ESC', () => {
+    const app = setup();
+
+    app.openSettingsFile(JSON.stringify({ format: 'other' }));
+    app.openSettingsFile(fileText([{
+      ...bluejay(0),
+      firmwareName: 'AM32',
+    }]));
+
+    expect(app.addLogMessage).toHaveBeenCalledWith('settingsLoadInvalid');
+    expect(app.addLogMessage).toHaveBeenCalledWith('settingsFileOpenNoEsc');
+    expect(store.getState().state.isOffline).toBeFalsy();
+  });
+
+  it('should save the settings shown to a new file', async() => {
+    const {
+      setIndividualAtIndex, setMaster, updateIndividual,
+    } = require('../escsSlice');
+    const { getCommonSettingNames } = require('../../../utils/helpers/Settings');
+    const app = setup();
+    app.openSettingsFile(fileText([bluejay(0), bluejay(1)], 4));
+
+    const [first] = store.getState().escs.individual;
+    store.dispatch(setMaster({
+      ...store.getState().escs.master,
+      BEEP_STRENGTH: 80,
+    }));
+    store.dispatch(updateIndividual(getCommonSettingNames(first)));
+    store.dispatch(setIndividualAtIndex({
+      index: 1,
+      settings: { individualSettings: { MOTOR_DIRECTION: 2 } },
+    }));
+
+    app.handleSaveSettings();
+
+    expect(click).toHaveBeenCalled();
+    const file = await readBlob(URL.createObjectURL.mock.calls[0][0]);
+    expect(file.count).toEqual(4);
+    expect(file.escs.map((esc) => esc.settings.BEEP_STRENGTH)).toEqual([80, 80]);
+    expect(file.escs.map((esc) => esc.settings.MOTOR_DIRECTION)).toEqual([1, 2]);
+    expect(app.serial.writeSettings).not.toHaveBeenCalled();
+  });
+
+  it('should not connect while a file is open', async() => {
+    const app = setup();
+    app.openSettingsFile(fileText([bluejay(0)]));
+
+    await app.handleConnect({ preventDefault: () => null });
+
+    expect(app.serial.open).not.toHaveBeenCalled();
+    expect(app.addLogMessage).toHaveBeenCalledWith('settingsFileConnectNotAllowed');
+    expect(store.getState().state.isConnecting).toBeFalsy();
+  });
+
+  it('should keep the file open when a port is unplugged', async() => {
+    const app = setup();
+    app.serial.disconnect = jest.fn();
+    app.serialApi = { getPorts: jest.fn(async() => []) };
+    app.openSettingsFile(fileText([bluejay(0)]));
+
+    await app.serialDisconnectHandler();
+
+    expect(app.serial.disconnect).not.toHaveBeenCalled();
+    expect(store.getState().state.isOffline).toBeTruthy();
+    expect(store.getState().escs.individual).toHaveLength(1);
+  });
+
+  it('should close the file', () => {
+    const app = setup();
+    app.openSettingsFile(fileText([bluejay(0)]));
+
+    app.handleCloseSettingsFile();
+
+    const { escs } = store.getState();
+    expect(store.getState().state.isOffline).toBeFalsy();
+    expect(escs.individual).toHaveLength(0);
+    expect(escs.master).toEqual({});
+    expect(escs.connected).toEqual(0);
+    expect(app.addLogMessage).toHaveBeenCalledWith('settingsFileClosed');
+  });
+
+  describe('with changes not saved', () => {
+    let confirm;
+
+    beforeEach(() => {
+      confirm = window.confirm;
+    });
+
+    afterEach(() => {
+      window.confirm = confirm;
+    });
+
+    const openAndEdit = () => {
+      const { setIndividualAtIndex } = require('../escsSlice');
+      const app = setup();
+      app.openSettingsFile(fileText([bluejay(0)]));
+      store.dispatch(setIndividualAtIndex({
+        index: 0,
+        settings: { individualSettings: { MOTOR_DIRECTION: 2 } },
+      }));
+
+      return app;
+    };
+
+    it('should ask before closing the file', () => {
+      const app = openAndEdit();
+      window.confirm = jest.fn(() => false);
+
+      app.handleCloseSettingsFile();
+
+      expect(window.confirm).toHaveBeenCalledTimes(1);
+      expect(store.getState().state.isOffline).toBeTruthy();
+      expect(store.getState().escs.individual).toHaveLength(1);
+
+      window.confirm = jest.fn(() => true);
+      app.handleCloseSettingsFile();
+
+      expect(store.getState().state.isOffline).toBeFalsy();
+    });
+
+    it('should not ask once the changes are saved', () => {
+      const app = openAndEdit();
+      window.confirm = jest.fn(() => false);
+
+      app.handleSaveSettings();
+      app.handleCloseSettingsFile();
+
+      expect(window.confirm).not.toHaveBeenCalled();
+      expect(store.getState().state.isOffline).toBeFalsy();
+    });
+  });
+});

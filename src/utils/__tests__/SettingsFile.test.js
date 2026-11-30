@@ -3,6 +3,7 @@ import {
   checkLoadedSettings,
   downloadSettingsFile,
   getDescriptions,
+  getFileEscs,
   getLoadPlans,
   getLoadedSettings,
   getMismatchedSettings,
@@ -480,5 +481,57 @@ describe('SettingsFile', () => {
         },
       },
     ]);
+  });
+
+  describe('offline', () => {
+    it('should show the ESCs of a file as read from the ESCs', () => {
+      const escs = getFileEscs(fileWith([bluejay(0), blheliS(1)]));
+
+      expect(escs.map((esc) => esc.index)).toEqual([0, 1]);
+      expect(escs[0].displayName).toEqual('J-H-40 - Bluejay, 0.21.0');
+      expect(escs[1].displayName).toEqual('A-H-30 - BLHeli_S, 16.7');
+      expect(escs[0].meta.available).toBeTruthy();
+      expect(escs[0].settings.BEEP_STRENGTH).toEqual(40);
+      expect(escs[0].individualSettings.MOTOR_DIRECTION).toEqual(1);
+      expect(escs[0].individualSettings.BEEP_STRENGTH).toBeUndefined();
+    });
+
+    it('should leave out what the settings screen can not show', () => {
+      const file = fileWith([bluejay(0)]);
+      file.escs.push(
+        {
+          ...file.escs[0],
+          index: 1,
+          layoutRevision: '1',
+        },
+        {
+          ...file.escs[0],
+          index: 2,
+          firmwareName: 'AM32',
+        },
+        {
+          ...file.escs[0],
+          index: 3,
+          settings: { NAME: '**FLASH*FAILED**' },
+        },
+        {
+          ...file.escs[0],
+          index: 4,
+          settings: { LAYOUT: '#J_H_40#' },
+        },
+        {
+          ...file.escs[0],
+          settings: {
+            ...file.escs[0].settings,
+            BEEP_STRENGTH: 80,
+          },
+        }
+      );
+
+      const escs = getFileEscs(file);
+
+      expect(escs).toHaveLength(1);
+      expect(escs[0].settings.BEEP_STRENGTH).toEqual(40);
+    });
   });
 });

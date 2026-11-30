@@ -3,7 +3,11 @@ import {
   bluejaySource,
 } from '../sources';
 import { getSource } from './helpers/General';
-import { isFlashFailed } from './helpers/Settings';
+import {
+  getCommonSettingNames,
+  getIndividualSettings,
+  isFlashFailed,
+} from './helpers/Settings';
 
 const FORMAT = 'esc-configurator-settings';
 const VERSION = 1;
@@ -411,11 +415,53 @@ function checkLoadedSettings(plans, individual) {
   });
 }
 
+// The settings screen names the ESC from its NAME and LAYOUT
+const isShownEsc = (saved, position, escs) => isSupportedEsc(saved) &&
+  typeof saved.settings.NAME === 'string' &&
+  typeof saved.settings.LAYOUT === 'string' &&
+  getCommonSettingNames(saved) !== null &&
+  escs.findIndex((item) => item.index === saved.index) === position;
+
+/**
+ * ESCs of a settings file as the settings screen shows them, to edit the file
+ * without ESCs connected. Each position is shown once, and only with a
+ * firmware and layout the settings screen describes.
+ *
+ * @param {object} file
+ * @returns {Array<object>}
+ */
+function getFileEscs(file) {
+  return file.escs.filter(isShownEsc).map((saved) => {
+    const source = getSource(saved.firmwareName);
+    const layoutName = saved.settings.LAYOUT.trim();
+    const layout = source.getEscLayouts()[layoutName];
+    let make = layoutName;
+    if(layout) {
+      make = layout.name;
+    }
+
+    const esc = {
+      index: saved.index,
+      firmwareName: saved.firmwareName,
+      layoutRevision: saved.layoutRevision,
+      meta: { available: true },
+      settings: { ...saved.settings },
+    };
+
+    return {
+      ...esc,
+      displayName: source.buildDisplayName(esc, make),
+      individualSettings: getIndividualSettings(esc),
+    };
+  });
+}
+
 export {
   buildSettingsFile,
   checkLoadedSettings,
   downloadSettingsFile,
   getDescriptions,
+  getFileEscs,
   getLoadPlans,
   getLoadedSettings,
   getMismatchedSettings,

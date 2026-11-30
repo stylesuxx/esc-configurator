@@ -27,6 +27,7 @@ import {
   buildSettingsFile,
   checkLoadedSettings,
   downloadSettingsFile,
+  getFileEscs,
   getLoadPlans,
   getPreviewLines,
   getSettingsFileName,
@@ -53,6 +54,7 @@ import {
   setConnecting,
   setDisconnecting,
   setFlashing,
+  setOffline,
   setReading,
   setSelecting,
   setWriting,
@@ -182,6 +184,13 @@ class App extends Component {
       return name;
     });
 
+    // No port is open while a settings file is edited: the ESCs of the file stay
+    if(store.getState().state.isOffline) {
+      store.dispatch(setPortNames(portNames));
+
+      return;
+    }
+
     this.serial.disconnect();
 
     store.dispatch(setConnecting(availablePorts.length > 0 ? true : false));
@@ -246,6 +255,12 @@ class App extends Component {
 
   handleConnect = async(e) => {
     e.preventDefault();
+
+    if(store.getState().state.isOffline) {
+      this.addLogMessage('settingsFileConnectNotAllowed');
+
+      return;
+    }
 
     store.dispatch(setConnecting(true));
 
@@ -728,13 +743,11 @@ class App extends Component {
   };
 
   /**
+   * @param {Array<object>} individual
    * @returns {boolean} true when the file was offered for download
    */
-  saveSettingsFile = () => {
-    const {
-      connected,
-      individual,
-    } = store.getState().escs;
+  saveSettingsFile = (individual) => {
+    const { connected } = store.getState().escs;
     const fileName = getSettingsFileName();
     if(!downloadSettingsFile(buildSettingsFile(individual, connected), fileName)) {
       this.addLogMessage('settingsFileSaveFailed');
@@ -748,21 +761,111 @@ class App extends Component {
   };
 
   handleSaveSettings = () => {
-    if(!store.getState().escs.individual.some(isSupportedEsc)) {
+    const {
+      escs,
+      state,
+    } = store.getState();
+    if(!escs.individual.some(isSupportedEsc)) {
       this.addLogMessage('settingsFileNoEsc');
 
       return;
     }
 
-    this.saveSettingsFile();
+    if(!state.isOffline) {
+      this.saveSettingsFile(escs.individual);
+
+      return;
+    }
+
+    if(this.saveSettingsFile(this.getScreenEscs())) {
+      this.savedScreen = this.getScreenSettings();
+    }
+  };
+
+  // Offline there is no ESC to read: the file holds what the screen shows
+  getScreenEscs = () => {
+    const {
+      individual,
+      master,
+    } = store.getState().escs;
+
+    return individual.map((esc) => ({
+      ...esc,
+      settings: this.getMergedSettings(esc, master),
+    }));
+  };
+
+  getScreenSettings = () => JSON.stringify(this.getScreenEscs().map((esc) => esc.settings));
+
+  readFile = (e, onRead) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      await onRead(e.target.result);
+    };
+    reader.readAsText(e.target.files[0]);
   };
 
   handleLoadSettings = (e) => {
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      await this.loadSettings(e.target.result);
-    };
-    reader.readAsText(e.target.files[0]);
+    this.readFile(e, this.loadSettings);
+  };
+
+  handleOpenSettingsFile = (e) => {
+    this.readFile(e, this.openSettingsFile);
+  };
+
+  /**
+   * Shows the ESCs of a settings file to edit it without ESCs connected.
+   * Nothing is written to an ESC: the edited file is saved to a new file.
+   *
+   * @param {string} text
+   */
+  openSettingsFile = (text) => {
+    const {
+      serial,
+      state,
+    } = store.getState();
+    if(serial.open || state.isConnecting) {
+      this.addLogMessage('settingsFileOpenNotAllowed');
+
+      return;
+    }
+
+    let file = null;
+    try {
+      file = parseSettingsFile(text);
+    } catch(e) {
+      this.addLogMessage('settingsLoadInvalid');
+
+      return;
+    }
+
+    const individual = getFileEscs(file);
+    if(individual.length === 0) {
+      this.addLogMessage('settingsFileOpenNoEsc');
+
+      return;
+    }
+
+    store.dispatch(setIndividual(individual));
+    store.dispatch(setMaster(getMasterSettings(individual)));
+    store.dispatch(setConnectedEscs(file.count));
+    store.dispatch(setOffline(true));
+    this.savedScreen = this.getScreenSettings();
+    this.addLogMessage('settingsFileOpened', { count: individual.length });
+  };
+
+  handleCloseSettingsFile = () => {
+    if(this.getScreenSettings() !== this.savedScreen &&
+      (typeof window.confirm !== 'function' ||
+      !window.confirm(i18next.t('common:settingsFileCloseConfirm')))) {
+      return;
+    }
+
+    store.dispatch(resetState());
+    store.dispatch(setIndividual([]));
+    store.dispatch(setMaster({}));
+    store.dispatch(setConnectedEscs(0));
+    this.addLogMessage('settingsFileClosed');
   };
 
   canLoadSettings = () => {
@@ -829,7 +932,7 @@ class App extends Component {
       return;
     }
 
-    if(!this.saveSettingsFile()) {
+    if(!this.saveSettingsFile(store.getState().escs.individual)) {
       this.addLogMessage('settingsLoadNoBackup');
 
       return;
@@ -1010,6 +1113,7 @@ class App extends Component {
         getBatteryState={this.serial ? this.serial.getBatteryState : null}
         getUtilization={this.serial ? this.serial.getUtilization : null}
         onAllMotorSpeed={this.handleAllMotorSpeed}
+        onCloseSettingsFile={this.handleCloseSettingsFile}
         onEscDump={this.handleFirmwareDump}
         onEscsFlashFile={this.handleLocalSubmit}
         onEscsFlashUrl={this.handleFlashUrl}
@@ -1019,6 +1123,7 @@ class App extends Component {
         onEscsWriteDefaults={this.handleResetDefaultls}
         onEscsWriteSettings={this.handleWriteSettings}
         onMelodyWrite={this.handleMelodyWrite}
+        onOpenSettingsFile={this.handleOpenSettingsFile}
         onSerialConnect={this.handleConnect}
         onSerialDisconnect={this.handleDisconnect}
         onSerialPortChange={this.handleChangePort}

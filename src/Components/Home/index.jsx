@@ -6,6 +6,7 @@ import React, {
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
+import PropTypes from 'prop-types';
 
 import {
   dummy as melodyEditorDummy,
@@ -100,14 +101,20 @@ function HomeColumnLeft() {
   );
 }
 
-function HomeColumnCenter() {
+function HomeColumnCenter({ onOpenSettingsFile }) {
   const { t } = useTranslation('common');
   const dispatch = useDispatch();
+
+  const file = useRef(null);
 
   const handleOpenMelodyEditor = useCallback(() => {
     dispatch(melodyEditorDummy());
     dispatch(showMelodyEditor());
   }, [dispatch]);
+
+  const clickFile = useCallback(() => {
+    file.current.click();
+  }, [file]);
 
   return(
     <div className="column third_center text2 tab">
@@ -149,6 +156,34 @@ function HomeColumnCenter() {
               </a>
             </li>
           </ul>
+        </div>
+
+        <div className="summary-section">
+          <h3>
+            {t('homeOfflineHeader')}
+          </h3>
+
+          <ReactMarkdown>
+            {t('homeOfflineText')}
+          </ReactMarkdown>
+
+          <div className="default-btn melody-editor-button">
+            <button
+              onClick={clickFile}
+              type="button"
+            >
+              {t('homeOfflineOpen')}
+            </button>
+          </div>
+
+          <input
+            accept=".json,application/json"
+            data-testid="input-settings-file"
+            onChange={onOpenSettingsFile}
+            ref={file}
+            style={{ display: 'none' }}
+            type="file"
+          />
         </div>
 
         <div className="summary-section">
@@ -239,6 +274,8 @@ function HomeColumnCenter() {
   );
 }
 
+HomeColumnCenter.propTypes = { onOpenSettingsFile: PropTypes.func.isRequired };
+
 function HomeColumnRight() {
   const { t } = useTranslation('common');
   const contributionItems = [1, 2, 3, 4, 5].map((index) => {
@@ -322,7 +359,7 @@ function HomeColumnRight() {
   );
 }
 
-function Home() {
+function Home({ onOpenSettingsFile }) {
   const { t } = useTranslation('common');
 
   return (
@@ -370,7 +407,7 @@ function Home() {
           <div className="content_mid">
             <HomeColumnLeft />
 
-            <HomeColumnCenter />
+            <HomeColumnCenter onOpenSettingsFile={onOpenSettingsFile} />
 
             <HomeColumnRight />
           </div>
@@ -379,4 +416,7 @@ function Home() {
     </div>
   );
 }
+
+Home.propTypes = { onOpenSettingsFile: PropTypes.func.isRequired };
+
 export default Home;

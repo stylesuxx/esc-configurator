@@ -28,6 +28,7 @@ function App({
   getBatteryState,
   getUtilization,
   onAllMotorSpeed,
+  onCloseSettingsFile,
   onEscDump,
   onEscsFlashFile,
   onEscsFlashUrl,
@@ -37,6 +38,7 @@ function App({
   onEscsWriteDefaults,
   onEscsWriteSettings,
   onMelodyWrite,
+  onOpenSettingsFile,
   onSerialConnect,
   onSerialDisconnect,
   onSerialPortChange,
@@ -92,10 +94,12 @@ function App({
         <MainContent
           getBatteryState={getBatteryState}
           onAllMotorSpeed={onAllMotorSpeed}
+          onCloseSettingsFile={onCloseSettingsFile}
           onFirmwareDump={onEscDump}
           onFlashUrl={onEscsFlashUrl}
           onLoadSettings={onEscsLoadSettings}
           onLocalSubmit={onEscsFlashFile}
+          onOpenSettingsFile={onOpenSettingsFile}
           onReadEscs={onEscsRead}
           onResetDefaultls={onEscsWriteDefaults}
           onSaveSettings={onEscsSaveSettings}
@@ -128,6 +132,7 @@ App.propTypes = {
   getBatteryState: PropTypes.func,
   getUtilization: PropTypes.func,
   onAllMotorSpeed: PropTypes.func.isRequired,
+  onCloseSettingsFile: PropTypes.func.isRequired,
   onEscDump: PropTypes.func.isRequired,
   onEscsFlashFile: PropTypes.func.isRequired,
   onEscsFlashUrl: PropTypes.func.isRequired,
@@ -137,6 +142,7 @@ App.propTypes = {
   onEscsWriteDefaults: PropTypes.func.isRequired,
   onEscsWriteSettings: PropTypes.func.isRequired,
   onMelodyWrite: PropTypes.func.isRequired,
+  onOpenSettingsFile: PropTypes.func.isRequired,
   onSerialConnect: PropTypes.func.isRequired,
   onSerialDisconnect: PropTypes.func.isRequired,
   onSerialPortChange: PropTypes.func.isRequired,

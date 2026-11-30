@@ -59,5 +59,10 @@
   "settingsLoadCancelled": "Loading settings cancelled - nothing written",
   "settingsLoadNoBackup": "Nothing written: the current settings could not be saved first",
   "settingsLoadVerified": "ESC {{index}}: read back, same as written",
-  "settingsLoadMismatch": "ESC {{index}}: read back differs from what was written: {{names}}"
+  "settingsLoadMismatch": "ESC {{index}}: read back differs from what was written: {{names}}",
+  "settingsFileOpened": "Settings file opened offline with {{count}} ESCs - nothing is written to the ESCs",
+  "settingsFileOpenNoEsc": "No ESC in this file can be shown - nothing opened",
+  "settingsFileOpenNotAllowed": "Disconnect before editing a settings file",
+  "settingsFileConnectNotAllowed": "Close the settings file before connecting",
+  "settingsFileClosed": "Settings file closed"
 }

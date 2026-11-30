@@ -3,6 +3,7 @@ import {
   render,
   screen,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
@@ -15,6 +16,7 @@ import serialReducer, {
   setOpen,
 } from '../../../Containers/App/serialSlice';
 import stateReducer, {
+  setOffline,
   setReading,
   setSelecting,
   setWriting,
@@ -29,7 +31,12 @@ import escsReducer, {
 import mspReducer, { set } from '../../../Containers/App/mspSlice';
 
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key) => key,
+    i18n: { exists: () => false },
+  }),
+}));
 
 let onWriteSetup;
 let onSettingsUpdate;
@@ -854,5 +861,72 @@ describe('MainContent', () => {
     );
 
     expect(screen.getByText(/mistaggedLine1/i)).toBeInTheDocument();
+  });
+
+  it('should only edit and save the settings of a file offline', () => {
+    const {
+      buildSettingsFile,
+      getFileEscs,
+    } = require('../../../utils/SettingsFile');
+    const { getMasterSettings } = require('../../../utils/helpers/Settings');
+    const escs = getFileEscs(buildSettingsFile([{
+      index: 0,
+      firmwareName: 'Bluejay',
+      layoutRevision: '208',
+      settings: {
+        NAME: 'Bluejay',
+        LAYOUT: '#J_H_40#',
+        LAYOUT_REVISION: 208,
+        MAIN_REVISION: 0,
+        SUB_REVISION: 21,
+        BEEP_STRENGTH: 40,
+        MOTOR_DIRECTION: 1,
+      },
+    }], 1));
+    storeRef.store.dispatch(setIndividual(escs));
+    storeRef.store.dispatch(setMaster(getMasterSettings(escs)));
+    storeRef.store.dispatch(setConnected(1));
+    storeRef.store.dispatch(setOffline(true));
+
+    const onCloseSettingsFile = jest.fn();
+    const onSaveSettings = jest.fn();
+
+    render(
+      <MainContent
+        onAllMotorSpeed={onAllMotorSpeed}
+        onCloseSettingsFile={onCloseSettingsFile}
+        onFirmwareDump={jest.fn()}
+        onFlashUrl={onFlashUrl}
+        onLocalSubmit={onLocalSubmit}
+        onReadEscs={onReadEscs}
+        onResetDefaultls={onResetDefaultls}
+        onSaveSettings={onSaveSettings}
+        onSingleMotorSpeed={onSingleMotorSpeed}
+        onWriteSetup={onWriteSetup}
+        progressReferences={[]}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    expect(screen.getByText('settingsFileOffline')).toBeInTheDocument();
+    expect(screen.getByText(/J-H-40 - Bluejay, 0.21.0/)).toBeInTheDocument();
+    expect(screen.getByText('escButtonFlash')).toBeDisabled();
+    screen.getAllByRole('combobox').forEach((select) => {
+      expect(select).toBeEnabled();
+    });
+
+    expect(screen.queryByText('homeWelcome')).not.toBeInTheDocument();
+    expect(screen.queryByText('escButtonRead')).not.toBeInTheDocument();
+    expect(screen.queryByText('escButtonWrite')).not.toBeInTheDocument();
+    expect(screen.queryByText('escButtonFlashAll')).not.toBeInTheDocument();
+    expect(screen.queryByText('resetDefaults')).not.toBeInTheDocument();
+    expect(screen.queryByText('escButtonLoadSettings')).not.toBeInTheDocument();
+    expect(screen.queryByText('motorControl')).not.toBeInTheDocument();
+
+    userEvent.click(screen.getByText('escButtonSaveSettings'));
+    expect(onSaveSettings).toHaveBeenCalled();
+
+    userEvent.click(screen.getByText('escButtonCloseSettingsFile'));
+    expect(onCloseSettingsFile).toHaveBeenCalled();
   });
 });
