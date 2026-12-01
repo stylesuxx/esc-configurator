@@ -44,6 +44,7 @@ describe('Home', () => {
         onChangePort={onChangePort}
         onConnect={onConnect}
         onDisconnect={onDisconnect}
+        onOpenSettingsFile={jest.fn()}
         onSetPort={onSetPort}
       />,
       { wrapper: storeRef.wrapper }
@@ -94,5 +95,23 @@ describe('Home', () => {
 
     userEvent.click(screen.getByText(/addToHomeScreen/i));
     expect(prompt).toHaveBeenCalled();
+  });
+
+  it('should open a settings file to edit it offline', () => {
+    const onOpenSettingsFile = jest.fn();
+
+    render(
+      <Home onOpenSettingsFile={onOpenSettingsFile} />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    const input = screen.getByTestId('input-settings-file');
+    const click = jest.spyOn(input, 'click');
+    userEvent.click(screen.getByText('homeOfflineOpen'));
+    expect(click).toHaveBeenCalled();
+
+    const file = new File(['{}'], 'esc-settings.json', { type: 'application/json' });
+    userEvent.upload(input, file);
+    expect(onOpenSettingsFile.mock.calls[0][0].target.files[0]).toBe(file);
   });
 });
