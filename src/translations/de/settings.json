@@ -16,5 +16,5 @@
   "skipCache": "Cache überspringen",
   "skipCacheHint": "Aktiviere diese Option, falls die neuesten Versionen in der Firmwareauswahl nicht zur Verfügung stehen.",
   "hideWarnings": "Sicherheitswarnungen ausblenden",
-  "hideWarningsHint": "Versteckt die Erinnerungen, um Propeller zu entfernen, Radio auszuschalten und Strom an die ESC anzuschließen. Aktivier ies nur, wenn du dir der Risiken bewusst bist."
+  "hideWarningsHint": "Versteckt die Erinnerungen, um Propeller zu entfernen, Fernsteuerung auszuschalten und die ESC mit Strom zu versorgen. Aktiviere dies nur, wenn du dir der Risiken bewusst bist."
 }
