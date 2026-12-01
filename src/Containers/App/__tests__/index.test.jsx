@@ -1086,5 +1086,32 @@ describe('App editing a settings file offline', () => {
       expect(window.confirm).not.toHaveBeenCalled();
       expect(store.getState().state.isOffline).toBeFalsy();
     });
+
+    it('should not ask once a select is set back to the value of the file', () => {
+      const { setIndividualAtIndex } = require('../escsSlice');
+      const app = openAndEdit();
+      window.confirm = jest.fn(() => false);
+
+      store.dispatch(setIndividualAtIndex({
+        index: 0,
+        settings: { individualSettings: { MOTOR_DIRECTION: '1' } },
+      }));
+      app.handleCloseSettingsFile();
+
+      expect(window.confirm).not.toHaveBeenCalled();
+      expect(store.getState().state.isOffline).toBeFalsy();
+    });
+  });
+
+  it('should read the same file again when it is chosen twice', () => {
+    const app = setup();
+    const target = {
+      files: [new File(['not json'], 'broken.json')],
+      value: 'C:\\fakepath\\broken.json',
+    };
+
+    app.handleOpenSettingsFile({ target });
+
+    expect(target.value).toEqual('');
   });
 });

@@ -29,6 +29,7 @@ import {
   downloadSettingsFile,
   getFileEscs,
   getLoadPlans,
+  getMismatchedSettings,
   getPreviewLines,
   getSettingsFileName,
   isSupportedEsc,
@@ -795,7 +796,10 @@ class App extends Component {
     }));
   };
 
-  getScreenSettings = () => JSON.stringify(this.getScreenEscs().map((esc) => esc.settings));
+  getScreenSettings = () => this.getScreenEscs().map((esc) => esc.settings);
+
+  hasUnsavedChanges = () => this.getScreenSettings()
+    .some((settings, index) => getMismatchedSettings(settings, this.savedScreen[index]).length > 0);
 
   readFile = (e, onRead) => {
     const reader = new FileReader();
@@ -803,6 +807,7 @@ class App extends Component {
       await onRead(e.target.result);
     };
     reader.readAsText(e.target.files[0]);
+    e.target.value = '';
   };
 
   handleLoadSettings = (e) => {
@@ -855,7 +860,7 @@ class App extends Component {
   };
 
   handleCloseSettingsFile = () => {
-    if(this.getScreenSettings() !== this.savedScreen &&
+    if(this.hasUnsavedChanges() &&
       (typeof window.confirm !== 'function' ||
       !window.confirm(i18next.t('common:settingsFileCloseConfirm')))) {
       return;
