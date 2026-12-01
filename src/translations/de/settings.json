@@ -15,6 +15,6 @@
   "unstableVersionsHint": "Zeige instabile Firmware und Vorabversionen",
   "skipCache": "Cache überspringen",
   "skipCacheHint": "Aktiviere diese Option, falls die neuesten Versionen in der Firmwareauswahl nicht zur Verfügung stehen.",
-  "hideWarnings": "Hide safety warnings",
-  "hideWarningsHint": "Hides the reminders to remove your propellers, turn off your radio and connect power to the ESCs. Only enable this if you are well aware of the risks."
+  "hideWarnings": "Sicherheitswarnungen ausblenden",
+  "hideWarningsHint": "Versteckt die Erinnerungen, um Propeller zu entfernen, Fernsteuerung auszuschalten und die ESC mit Strom zu versorgen. Aktiviere dies nur, wenn du dir der Risiken bewusst bist."
 }
