@@ -74,6 +74,8 @@
   "betaWarningLine1": "**Bu araç BETA dır.**",
   "betaWarningLine2": "Beklenildiği üzere bazı şeyler çalışmayabilir - herhangi bir hata bulursanız lütfen [raporlayınız](https://github.com/stylesuxx/esc-configurator/issues/new).",
   "findHelp": "Bilinen tarayıcı sorunları ile ilgili lütfen [wiki'yi](https://github.com/stylesuxx/esc-configurator/wiki/Known-Browser-issues) kontrol edin.",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "Donanım Yazılımı Yükle",
   "cookieText": "Bu site veya bu site tarafından kullanılan üçüncü taraf araçlar, çalışmak için gerekli ve çerez politikasında belirtilen amaçlar için çerezleri kullanır. Kabul ederek, çerezlerin kullanımına izin vermiş olursunuz.",
   "resetDefaults": "Varsayılan Ayarlara Geridön",
