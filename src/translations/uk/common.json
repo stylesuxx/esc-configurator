@@ -74,6 +74,8 @@
   "betaWarningLine1": "**Цей інструмент вважається бета-версією.**",
   "betaWarningLine2": "Можливо, ще не все працює як треба - якщо ви знайдете будь-які баги, будь ласка, [повідомте](https://github.com/stylesuxx/esc-configurator/issues/new).",
   "findHelp": "Щодо відомих проблем браузера, будь ласка, перевірте [вікі](https://github.com/stylesuxx/esc-configurator/wiki/Known-Browser-issues).",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "Встановити локальну прошивку",
   "cookieText": "Цей сайт або сторонні інструменти на цьому сайті використовують файли cookies, необхідні для функціонування та корисні для цілей, визначених в політиці використання файлів cookie. Прийнявши, ви погоджуєтесь із використанням cookies.",
   "resetDefaults": "Відновити налаштування за замовчуванням",
