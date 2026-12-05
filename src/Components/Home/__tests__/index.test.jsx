@@ -55,6 +55,8 @@ describe('Home', () => {
     expect(screen.getByText('addToHomeScreen')).toBeInTheDocument();
     expect(screen.getByText('betaWarningLine1')).toBeInTheDocument();
     expect(screen.getByText('betaWarningLine2')).toBeInTheDocument();
+    expect(screen.getByText('homeOtherVersionsHeader')).toBeInTheDocument();
+    expect(screen.getByText('homeOtherVersions')).toBeInTheDocument();
     expect(screen.getByText('homeDisclaimerHeader')).toBeInTheDocument();
     expect(screen.getByText('homeDisclaimerTextLine1')).toBeInTheDocument();
     expect(screen.getByText('homeAttributionHeader')).toBeInTheDocument();

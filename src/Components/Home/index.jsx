@@ -112,15 +112,6 @@ function HomeColumnCenter() {
   return(
     <div className="column third_center text2 tab">
       <div className="wrap">
-        <div className="alert">
-          <strong>
-            Attention Bluejay users!
-          </strong>
-
-          <br />
-          If you are still on 0.20.0, please upgrade to version 0.21.0 - there have been issues with stall detection and motor protection which might result in broken ESCs and/or motors.
-        </div>
-
         <h2>
           {t('homeExperimental')}
         </h2>
@@ -287,6 +278,16 @@ function HomeColumnRight() {
 
           <ReactMarkdown components={{ p: 'div' }}>
             {t('homeChinaText')}
+          </ReactMarkdown>
+        </div>
+
+        <div className="summary-section">
+          <h2>
+            {t('homeOtherVersionsHeader')}
+          </h2>
+
+          <ReactMarkdown components={{ p: 'div' }}>
+            {t('homeOtherVersions')}
           </ReactMarkdown>
         </div>
 
