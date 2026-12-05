@@ -17,7 +17,13 @@
       "Bugfix: Stop retrying commands once the device is unplugged",
       "Enhancement: Point out that LEDs are configurable when the ESC layout supports them",
       "Bugfix: Master motor slider and motor stop apply to all 8 motors - motors 5-8 spun up in 3D mode",
-      "Chore: AM32 is no longer supported, use the dedicated configurator at am32.ca - the melody editor still works with AM32 ESCs"
+      "Chore: AM32 is no longer supported, use the dedicated configurator at am32.ca - the melody editor still works with AM32 ESCs",
+      "Enhancement: Link to the previous and the development version on the home page",
+      "Chore: Remove the Bluejay 0.20.0 upgrade notice from the home page",
+      "Bugfix: More reliable serial connection - clean disconnect, correct command timeouts and stalled flashes are aborted after 30 seconds",
+      "Bugfix: Only the common settings are copied to the other ESCs and a failed flash state is never overwritten",
+      "Bugfix: Leave passthrough mode when no ESC answers",
+      "Bugfix: Keep the debug log after saving it"
     ]
   },
   {
