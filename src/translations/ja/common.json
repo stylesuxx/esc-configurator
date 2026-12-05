@@ -74,6 +74,8 @@
   "betaWarningLine1": "**このツールはBETA版と見なされます**",
   "betaWarningLine2": "まだ期待通りに動作しない可能性があります。バグを見つけた場合は、[報告](https://github.com/stylesuxx/esc-configurator/issues/new)してください。",
   "findHelp": "既知のブラウザの問題については、 [wiki](https://github.com/stylesuxx/esc-configurator/wiki/Known-Browser-issues)を確認してください。",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "ローカルファームウェアをフラッシュ",
   "cookieText": "本サイトまたは本サイトで使用されるサードパーティのツールは、Cookieポリシーに記載されている目的のために、操作に必要なCookieを使用します。 使用者はクッキーの使用に同意するものとします。",
   "resetDefaults": "初期設定に戻す",
