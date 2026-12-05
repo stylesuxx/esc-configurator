@@ -74,6 +74,8 @@
   "betaWarningLine1": "**Esta herramienta se considera BETA.**",
   "betaWarningLine2": "Es posible que las cosas no funcionen como se esperaba - si encuentras algún error por favor [infórmanos](https://github.com/stylesuxx/esc-configurator/issues/new).",
   "findHelp": "Para problemas conocidos con el navegador, por favor revisa [la wiki](https://github.com/stylesuxx/esc-configurator/wiki/known-Browser-issues).",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "Instalar Firmware Local",
   "cookieText": "Este sitio o herramientas de terceros utilizadas por este sitio hacen necesarias el uso de cookies para el funcionamiento y útiles para los propósitos descritos en la política de cookies. Al aceptar, usted consiente el uso de cookies.",
   "resetDefaults": "Restaurar Configuración Predeterminada",

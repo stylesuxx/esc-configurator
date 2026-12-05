@@ -74,6 +74,8 @@
   "betaWarningLine1": "**Этот инструмент пока еще находится на стадии BETA-версии.**",
   "betaWarningLine2": "Возможно, некоторые вещи могут работать не так, как ожидалось. Если вы обнаружите какие-либо ошибки, пожалуйста, [сообщите нам о них](https://github.com/stylesuxx/esc-configurator/issues/new).",
   "findHelp": "Чтобы узнать об уже известных проблемах некоторых браузеров, посетите [вики](https://github.com/stylesuxx/esc-configurator/wiki/Known-Browser-issues).",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "Установить локальную прошивку",
   "cookieText": "Этот сайт или посторонние инструменты на этом сайте используют файлы cookies, необходимые для его работы и полезные для целей, указанных в политике использования файлов cookie. Принимая, вы соглашаетесь на использование cookie-файлов.",
   "resetDefaults": "Восстановить настройки по умолчанию",

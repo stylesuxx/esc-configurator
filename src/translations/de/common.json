@@ -74,6 +74,8 @@
   "betaWarningLine1": "**Dieses App befindet sich im BETA Stadium.**",
   "betaWarningLine2": "Möglicherweise funktioniert noch nicht alles wie erwartet - falls du irgendwelche Fehler findest, [melde sie](https://github.com/stylesuxx/esc-configurator/issues/new) bitte.",
   "findHelp": "Bekannte Browserprobleme findest du im [wiki](https://github.com/stylesuxx/esc-configurator/wiki/Known-Browser-issues).",
+  "homeOtherVersionsHeader": "Gibt es Probleme?",
+  "homeOtherVersions": "Wenn etwas mit der aktuellen Version nicht funktioniert, ist die [vorherige Version] (https://previous.esc-configurator.com) immer verfügbar, ebenso wie die neueste [development Version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "Lokale Datei flashen",
   "cookieText": "Diese Website oder Tools von Drittanbietern, die von dieser Website verwendet werden, verwenden Cookies für den Betrieb. Durch deine Zustimmung erklärst du dich mit der Verwendung von Cookies einverstanden.",
   "resetDefaults": "Standardeinstellungen wiederherstellen",

@@ -74,6 +74,8 @@
   "betaWarningLine1": "**Cet outil est considéré comme BÊTA.**",
   "betaWarningLine2": "Il se peut que certaines choses ne fonctionnent pas encore comme prévu - si vous trouvez des bugs veuillez [rapporter](https://github.com/stylesuxx/esc-configurator/issues/new).",
   "findHelp": "Pour les problèmes connus de navigateur, veuillez consulter [le wiki](https://github.com/stylesuxx/esc-configurator/wiki/Known-Browser-issues).",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "Installer un microprogramme depuis le disque dur",
   "cookieText": "Ce site ou des outils tiers utilisés par ce site utilisent des cookies nécessaires à l'exploitation et utiles aux fins décrites dans la politique sur les cookies. En acceptant, vous consentez à l'utilisation de cookies.",
   "resetDefaults": "Restaurer les paramètres par défaut",
