@@ -20,13 +20,13 @@
   "readEsc": "Зчитати регулятор обертів {{index}}: {{name}}",
   "flashingEsc": "Прошивається регулятор обертів {{index}}",
   "flashingEscFailed": "Помилка прошивання регулятора обертів {{index}} - перевірити тип файлу",
-  "flashingEscStalled": "Gave up flashing ESC {{index}} - no progress for {{seconds}} s, check the ESC power",
+  "flashingEscStalled": "Відключено миготіння ESC {{index}} — протягом {{seconds}} с не відбулося жодних змін, перевірте живлення ESC",
   "fetchingFilesFailed": "Помилка завантаження файлів для {{name}}",
   "readEscFailed": "Не вдалося зчитати регулятор обертів {{index}}",
   "resetEscFailed": "Не вдалося скинути налаштування регулятора обертів {{index}}",
   "resetEscFailedPowerCycle": "Не вдалося скинути налаштування регулятора обертів {{index}} - перепідключіть живлення і повторіть спробу",
   "writeSettingsFailed": "Не вдалося записати налаштування до регулятора обертів {{index}}",
-  "writeSettingsBlockedFlashFailed": "ESC {{index}} skipped: it is marked FLASH*FAILED (failed flash). Flash it again, then read the ESCs.",
+  "writeSettingsBlockedFlashFailed": "ESC {{index}} пропущено: позначено як FLASH*FAILED (провал прошивання). Прошийте ще раз, а потім зчитайте значення ESC.",
   "restoreSettingsFailed": "Не вдалося відновити дефолтні налаштування для регулятора обертів {{index}}",
   "getFileFailed": "Не вдалося отримати файл для прошивки.",
   "layoutNotSupported": "Ревізія компонування {{revision}} ще не підтримується",
@@ -44,5 +44,5 @@
   "browser": "{{name}} ({{version}}) на {{os}}",
   "dumpingEsc": "Вивантажуємо прошивку з регулятора обертів {{index}}",
   "flashingVerificationFailed": "Верифікація не пройшла. Можливо, данні записані з помилками",
-  "am32NotSupported": "ESC {{index}} is ARM based (AM32) and can no longer be flashed here. Please use https://am32.ca"
+  "am32NotSupported": "ESC {{index}} працює на базі ARM (AM32), і його більше неможливо прошити тут. Будь ласка, скористайтеся сайтом https://am32.ca"
 }
