@@ -131,7 +131,7 @@
   "versionUnsupportedLine2": "Повідомте, відкривши [задачу](https://github.com/stylesuxx/esc-configurator).",
   "versionUnsupportedLine3": "Встановлюйте прошивку, тільки якщо ви повністю розумієте що робите.",
   "useDedicatedConfigurator": "{{name}} не підтримується, будь ласка, використовуйте спеціальний конфігуратор.",
-  "am32UseDedicatedConfigurator": "AM32 is no longer supported by ESC Configurator. Please use the dedicated AM32 configurator at [am32.ca](https://am32.ca) to flash and configure your ESCs.",
+  "am32UseDedicatedConfigurator": "ESC Configurator більше не підтримує AM32. Для прошивання та налаштування ваших ESC, будь ласка, скористайтеся спеціальним конфігуратором AM32 за адресою [am32.ca](https://am32.ca).",
   "motorControl": "Керування моторами",
   "motorControlTextLine1": "Переконайтеся, що ваші регулятори швидкості налаштовані так, щоб відповідати стану повзунків.",
   "motorControlTextLine2": "Наприклад: коли ви увімкнули 3D режим у польотному контролері, переконайтеся, що регулятори швидкості також поставлені у 3D режим, інакше мотори можуть розкрутитися до повної потужності.",
