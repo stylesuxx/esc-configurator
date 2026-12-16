@@ -85,14 +85,23 @@ const FLASH_FAILED_NAME = '**FLASH*FAILED**';
 
 /**
  * ESC whose last flash failed: its settings hold the **FLASH*FAILED** mark
- * and values read with the wrong layout. They must not be written, to it or
- * to the other ESCs, until it is flashed again.
+ * and values read with the wrong layout, or its flash failed after it was
+ * read. They must not be written, to it or to the other ESCs, until it is
+ * flashed again or read again.
  *
  * @param {object} esc
  * @returns {boolean}
  */
 const isFlashFailed = (esc) => {
-  if(!esc || !esc.settings) {
+  if(!esc) {
+    return false;
+  }
+
+  if(esc.flashFailed) {
+    return true;
+  }
+
+  if(!esc.settings) {
     return false;
   }
 

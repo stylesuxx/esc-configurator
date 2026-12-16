@@ -429,6 +429,7 @@ class App extends Component {
 
       if(result) {
         result.index = target;
+        result.flashFailed = false;
         const individualIndex = individual.findIndex((esc) => esc.index === target);
 
         store.dispatch(setIndividualAtIndex({
@@ -437,6 +438,10 @@ class App extends Component {
         }));
       } else {
         this.addLogMessage('flashingEscFailed', { index: target + 1 });
+        store.dispatch(setIndividualAtIndex({
+          index: target,
+          settings: { flashFailed: true },
+        }));
       }
     }
 
