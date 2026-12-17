@@ -11,9 +11,11 @@ import CompatibilityWarning from './CompatibilityWarning';
 import {
   selectConnected,
   selectHasSerial,
+  selectInterfaceMode,
   selectOpen,
   selectPortNames,
   setBaudRate,
+  setInterfaceMode,
 } from '../../Containers/App/serialSlice';
 
 import './style.scss';
@@ -52,6 +54,40 @@ function BaudRates({
 BaudRates.propTypes = {
   disabled: PropTypes.bool.isRequired,
   handleChange: PropTypes.func.isRequired,
+};
+
+function InterfaceMode({
+  handleChange,
+  disabled,
+  value,
+}) {
+  const { t } = useTranslation('common');
+
+  return (
+    <select
+      className="dropdown__select"
+      disabled={disabled}
+      id="interfaceMode"
+      name={t('interfaceMode')}
+      onChange={handleChange}
+      title={t('interfaceMode')}
+      value={value}
+    >
+      <option value="FC_PASSTHROUGH">
+        {t('interfaceModeFcPassthrough')}
+      </option>
+
+      <option value="ARDUINO_4WAY">
+        {t('interfaceModeArduino4way')}
+      </option>
+    </select>
+  );
+}
+
+InterfaceMode.propTypes = {
+  disabled: PropTypes.bool.isRequired,
+  handleChange: PropTypes.func.isRequired,
+  value: PropTypes.oneOfType([PropTypes.string]).isRequired,
 };
 
 function PermissionOverlay({
@@ -132,14 +168,21 @@ function PortPicker({
   const hasSerial = useSelector(selectHasSerial);
   const open = useSelector(selectOpen);
   const ports = useSelector(selectPortNames);
+  const interfaceMode = useSelector(selectInterfaceMode);
 
   const handleBaudRateChange = useCallback((e) => {
     dispatch(setBaudRate(e.target.value));
   }, [dispatch]);
 
+  const handleInterfaceModeChange = useCallback((e) => {
+    dispatch(setInterfaceMode(e.target.value));
+  }, [dispatch]);
+
   const handlePortChange = useCallback((e) => {
     onChangePort(e.target.value);
   }, [onChangePort]);
+
+  const baudRateDisabled = interfaceMode === 'ARDUINO_4WAY';
 
   if(!hasSerial) {
     return <CompatibilityWarning />;
@@ -168,8 +211,19 @@ function PortPicker({
           className={`dropdown dark ${open ? 'disabled' : ''}`}
           disabled={open}
         >
-          <BaudRates
+          <InterfaceMode
             disabled={open}
+            handleChange={handleInterfaceModeChange}
+            value={interfaceMode}
+          />
+        </div>
+
+        <div
+          className={`dropdown dark ${open ? 'disabled' : ''}`}
+          disabled={open || baudRateDisabled}
+        >
+          <BaudRates
+            disabled={open || baudRateDisabled}
             handleChange={handleBaudRateChange}
           />
         </div>

@@ -275,7 +275,7 @@ class FourWay {
    * @param {number} retries
    * @returns {Promise}
    */
-  sendMessagePromised(command, params = [0], address = 0, retries = 10) {
+  sendMessagePromised(command, params = [0], address = 0, retries = 10, timeout = 1000) {
     const process = async (resolve, reject) => {
       this.lastCommandTimestamp = Date.now();
       const message = this.createMessage(command, params, address);
@@ -297,11 +297,11 @@ class FourWay {
          */
         try {
           if (command === COMMANDS.cmd_InterfaceExit) {
-            await this.serial(message, null);
+            await this.serial(message, null, timeout);
             return resolve();
           }
 
-          const msg = await this.untilFlashAbort(this.serial(message, this.parseMessage));
+          const msg = await this.untilFlashAbort(this.serial(message, this.parseMessage, timeout));
           if (msg && msg.ack === ACK.ACK_OK) {
             // Any ESC answer is progress; the keep alive is answered by the flight controller
             if (command !== COMMANDS.cmd_InterfaceTestAlive) {
