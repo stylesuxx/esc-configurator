@@ -279,6 +279,107 @@ describe('App with an ESC marked FLASH*FAILED', () => {
   });
 });
 
+describe('App after a failed flash', () => {
+  const esc = (index) => ({
+    index,
+    firmwareName: 'Bluejay',
+    layoutRevision: '206',
+    meta: { available: true },
+    settings: {
+      NAME: 'Bluejay',
+      BEEP_STRENGTH: 40,
+      MOTOR_DIRECTION: 2,
+    },
+    individualSettings: { MOTOR_DIRECTION: 2 },
+    defaultSettings: { BEEP_STRENGTH: 40 },
+  });
+
+  const setup = async() => {
+    const { App: AppClass } = require('../');
+    const {
+      setIndividual, setMaster, setTargets,
+    } = require('../escsSlice');
+    const { getMasterSettings } = require('../../../utils/helpers/Settings');
+    const app = new AppClass();
+    app.addLogMessage = jest.fn();
+    app.handleReadEsc = jest.fn(async() => ({
+      settingsArray: [],
+      settings: {},
+      displayName: '',
+    }));
+    app.handleReadEscs = jest.fn();
+    app.serial = {
+      flashPreflight: jest.fn(),
+      writeHex: jest.fn(async(target, item) => {
+        if(target === 1) {
+          return null;
+        }
+
+        return { ...item };
+      }),
+      writeSettings: jest.fn(),
+    };
+
+    const individual = [0, 1, 2, 3].map(esc);
+    store.dispatch(setIndividual(individual));
+    store.dispatch(setMaster(getMasterSettings(individual)));
+    store.dispatch(setTargets([0, 1, 2, 3]));
+
+    await app.flash(':00000001FF', false, false);
+
+    const cleanUp = () => {
+      store.dispatch(setIndividual([]));
+      store.dispatch(setMaster({}));
+      store.dispatch(setTargets([]));
+    };
+
+    return {
+      app,
+      cleanUp,
+      setIndividual,
+    };
+  };
+
+  it('should skip that ESC when writing settings and restoring the defaults', async() => {
+    const {
+      app, cleanUp,
+    } = await setup();
+
+    await app.handleWriteSettings();
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 2, 3]);
+    expect(app.addLogMessage).toHaveBeenCalledWith('flashingEscFailed', { index: 2 });
+    expect(app.addLogMessage).toHaveBeenCalledWith('writeSettingsBlockedFlashFailed', { index: 2 });
+
+    app.serial.writeSettings.mockClear();
+    await app.handleResetDefaultls();
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 2, 3]);
+    cleanUp();
+  });
+
+  it('should write that ESC again once it is flashed again', async() => {
+    const {
+      app, cleanUp,
+    } = await setup();
+
+    app.serial.writeHex.mockImplementation(async(target, item) => ({ ...item }));
+    await app.flash(':00000001FF', false, false);
+    await app.handleWriteSettings();
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 1, 2, 3]);
+    cleanUp();
+  });
+
+  it('should write that ESC again once the ESCs are read', async() => {
+    const {
+      app, cleanUp, setIndividual,
+    } = await setup();
+
+    store.dispatch(setIndividual([0, 1, 2, 3].map(esc)));
+    await app.handleWriteSettings();
+    expect(app.serial.writeSettings.mock.calls.map((call) => call[0])).toEqual([0, 1, 2, 3]);
+    cleanUp();
+  });
+});
+
 describe('escsSlice when a common setting changes', () => {
   it('should only give the common settings to the ESCs', () => {
     const {
