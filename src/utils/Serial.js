@@ -1,7 +1,12 @@
 import Msp from './Msp';
 import FourWay from './FourWay';
 import { QueueProcessor } from './helpers/QueueProcessor';
+import { delay } from './helpers/General';
 import { PortClosedError } from './Errors';
+import {
+  COMMANDS,
+  MODES,
+} from './FourWayConstants';
 
 /**
  * Abstraction layer for all serial communication
@@ -28,6 +33,7 @@ class Serial {
     this.baudRate = 115200;
     this.msp = null;
     this.fourWay = null;
+    this.isDirect4Way = false;
     this.writer = null;
     this.reader = null;
 
@@ -53,8 +59,13 @@ class Serial {
   setLogCallback(logCallback) {
     this.logCallback = logCallback;
 
-    this.fourWay.setLogCallback(logCallback);
-    this.msp.setLogCallback(logCallback);
+    if (this.fourWay) {
+      this.fourWay.setLogCallback(logCallback);
+    }
+
+    if (this.msp) {
+      this.msp.setLogCallback(logCallback);
+    }
   }
 
   /**
@@ -64,12 +75,12 @@ class Serial {
    * @param {function} responseHandler
    * @returns {Promise}
    */
-  async executeCommand(buffer, responseHandler) {
+  async executeCommand(buffer, responseHandler, timeout = 1000) {
     const sendHandler = async function() {
       await this.writeBuffer(buffer);
     }.bind(this);
 
-    return this.qp.addCommand(sendHandler, responseHandler);
+    return this.qp.addCommand(sendHandler, responseHandler, timeout);
   }
 
   /**
@@ -145,6 +156,7 @@ class Serial {
    */
   async open(baudRate = 115200) {
     this.baudRate = baudRate;
+    this.isDirect4Way = false;
 
     try {
       await this.port.open({ baudRate });
@@ -165,19 +177,99 @@ class Serial {
   }
 
   /**
+   * Open a direct 4-way interface connection to an Arduino bridge (no FC).
+   * Baud rate is locked to 38400 per BLHeli Suite 4w-if spec.
+   * Returns true if a 4-way device responded, false if not.
+   */
+  async openDirect() {
+    const baudRate = 38400;
+    this.baudRate = baudRate;
+
+    try {
+      await this.port.open({ baudRate });
+      this.writer = await this.port.writable.getWriter();
+      this.reader = await this.port.readable.getReader();
+    } catch (e) {
+      console.debug('Could not open serial port');
+      throw new Error('Could not open serial port');
+    }
+
+    this.fourWay = new FourWay(this.executeCommand);
+    this.msp = null;
+    this.running = true;
+    this.startReader();
+
+    // Arduino auto-resets when the serial port opens - wait for it to boot
+    await delay(1500);
+
+    // Step 1: Send 4 x 0xFF handshake (per BLHeli Suite 4w-if spec)
+    const handshake = new Uint8Array([0xff, 0xff, 0xff, 0xff]);
+    await this.writeBuffer(handshake.buffer);
+
+    // Step 2: Quick check - cmd_InterfaceGetName (0x32). Ping exactly 2 times
+    // to detect an Arduino 4-way bridge. If no valid response, bail early.
+    try {
+      await this.fourWay.sendMessagePromised(COMMANDS.cmd_InterfaceGetName, [0], 0, 2, 1000);
+    } catch (e) {
+      console.debug('cmd_InterfaceGetName failed - no 4-way device');
+      this.isDirect4Way = false;
+      await this.close();
+      return false;
+    }
+
+    this.isDirect4Way = true;
+
+    // Arduino 4-way detected - continue with full setup
+    try {
+      await this.fourWay.sendMessagePromised(COMMANDS.cmd_InterfaceTestAlive);
+    } catch (e) {
+      console.debug('cmd_InterfaceTestAlive failed:', e.message);
+    }
+
+    try {
+      await this.fourWay.sendMessagePromised(COMMANDS.cmd_ProtocolGetVersion);
+    } catch (e) {
+      console.debug('cmd_InterfaceGetProtocolVersion failed:', e.message);
+    }
+
+    try {
+      await this.fourWay.sendMessagePromised(COMMANDS.cmd_InterfaceGetVersion);
+    } catch (e) {
+      console.debug('cmd_InterfaceGetVersion failed:', e.message);
+    }
+
+    try {
+      await this.fourWay.sendMessagePromised(COMMANDS.cmd_InterfaceSetMode, [
+        MODES.SiLBLB,
+      ]);
+    } catch (e) {
+      console.debug('cmd_InterfaceSetMode failed:', e.message);
+    }
+
+    return true;
+  }
+
+  /**
    * Stop reader and writer, stop the four way keep alive should it be
    * available.
    */
   async disconnect() {
     this.running = false;
-    this.reader = null;
-    this.writer = null;
-    this.qp.clear(new PortClosedError('Serial port is closed'));
 
-    // The writer is gone, so no exit command can be sent: only the keep alive
-    // is stopped
-    if(this.fourWay) {
+    // Stop the four way keep alive timer (no serial command needed)
+    if (this.fourWay) {
       this.fourWay.stop();
+    }
+
+    if (this.reader) {
+      try { this.reader.cancel(); } catch (e) { console.debug(e); }
+      try { await this.reader.releaseLock(); } catch (e) { console.debug(e); }
+      this.reader = null;
+    }
+
+    if (this.writer) {
+      try { await this.writer.releaseLock(); } catch (e) { console.debug(e); }
+      this.writer = null;
     }
   }
 
@@ -185,8 +277,27 @@ class Serial {
    * Attmept to cleanly close the serial connection
    */
   async close() {
-    // Attempt to stop motors while the reader still runs: the stop needs the
-    // answer to a features request.
+    // Cancel any pending commands immediately so they get PortClosedError
+    this.qp.clear(new PortClosedError('Serial port is closed'));
+
+    this.running = false;
+
+    // Release reader and writer locks: nullify writer first so any subsequent
+    // writeBuffer() call throws PortClosedError instead of TypeError.
+    if (this.reader) {
+      try { this.reader.cancel(); } catch (e) { console.debug(e); }
+      try { await this.reader.releaseLock(); } catch (e) { console.debug(e); }
+      this.reader = null;
+    }
+
+    if (this.writer) {
+      const writer = this.writer;
+      this.writer = null;
+      try { await writer.releaseLock(); } catch (e) { console.debug(e); }
+    }
+
+    // Attempt to stop motors while the reader still ran: the stop needs the
+    // answer to a features request. May fail gracefully without a writer.
     if(this.msp) {
       try {
         await this.stopAllMotors();
@@ -195,20 +306,13 @@ class Serial {
       }
     }
 
-    this.running = false;
-
-    // No answer will be read any more: the commands still waiting are
-    // cancelled now instead of timing out after the port is closed.
-    this.qp.clear(new PortClosedError('Serial port is closed'));
-
-    if(this.reader) {
-      this.reader.cancel();
-      await this.reader.releaseLock();
-    }
-
-    if(this.writer) {
-      await this.writer.releaseLock();
-      this.writer = null;
+    // Send four way exit command (may fail gracefully without a writer)
+    if(this.fourWay) {
+      try {
+        await this.fourWay.exit();
+      } catch(e) {
+        console.debug(e);
+      }
     }
 
     try {
