@@ -74,6 +74,8 @@
   "betaWarningLine1": "**Tento nástroj je považován za BETA.**",
   "betaWarningLine2": "Zatím nemusí vše fungovat podle očekávání - pokud najdeš nějaké chyby, prosím [nahlásit](https://github.com/stylesuxx/esc-configurator/issues/new).",
   "findHelp": "Pro známé problémy s prohlížečem se podívejte na [wiki](https://github.com/stylesuxx/esc-configurator/wiki/Known-Browser-issues).",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "Nahrát místní firmware",
   "cookieText": "Tento web nebo nástroje třetích stran používané tímto webem využívají soubory cookie nezbytné pro provoz a užitečné pro účely uvedené v zásadách používání souborů cookie. Přijetím omezujete souhlasíte s používáním souborů cookie.",
   "resetDefaults": "Obnovit výchozí nastavení",
