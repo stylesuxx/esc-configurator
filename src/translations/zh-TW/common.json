@@ -74,6 +74,8 @@
   "betaWarningLine1": "**此工具目前還在BETA測試階段。**",
   "betaWarningLine2": "部分功能可能無法正常工作 - 如果您發現任何bug，請 [反饋](https://github.com/stylesuxx/esc-configurator/issues/new)。",
   "findHelp": "對於已知的瀏覽器問題，請檢查 [wiki](https://github.com/stylesuxx/esc-configurator/wiki/Nown-Browser-issues).",
+  "homeOtherVersionsHeader": "Having issues?",
+  "homeOtherVersions": "If something does not work with the current version, the [previous version](https://previous.esc-configurator.com) is always available, as is the latest [development version](https://develop.esc-configurator.com).",
   "escButtonSelectLocally": "燒錄本地固件",
   "cookieText": "此站點或此站點是以哦那個的第三方工具使用操作所需的 cookie 和cookie 策略中所概述的有用性。接受即表示同意使用 cookie。",
   "resetDefaults": "恢復默認設定",
