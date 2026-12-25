@@ -13,7 +13,7 @@ import escsReducer, {
   setMaster,
 } from '../../../Containers/App/escsSlice';
 import settingsReducer, { update } from '../../AppSettings/settingsSlice';
-import stateReducer from '../../../Containers/App/stateSlice';
+import stateReducer, { setOffline } from '../../../Containers/App/stateSlice';
 
 import Flash from '../';
 jest.mock('react-i18next', () => ({
@@ -248,5 +248,31 @@ describe('Flash', () => {
     expect(screen.queryByText(/commonParameters/i)).not.toBeInTheDocument();
     // The ESC can still be flashed again
     expect(screen.getByText(/escButtonFlash/i)).toBeInTheDocument();
+  });
+
+  it('should not display the missing ESC warning offline', () => {
+    storeRef.store.dispatch(setConnected(4));
+    storeRef.store.dispatch(setOffline(true));
+    storeRef.store.dispatch(setIndividual([
+      {
+        index: 0,
+        firmwareName: 'Bluejay',
+        layoutRevision: 207,
+        meta: { available: true },
+        settings: { MODE: 0 },
+        individualSettings: {},
+      },
+    ]));
+
+    render(
+      <Flash
+        onFirmwareDump={onFirmwareDump}
+        progressReferences={progressReferences}
+        unsupported={false}
+      />,
+      { wrapper: storeRef.wrapper }
+    );
+
+    expect(screen.queryByText('escMissingHeader')).not.toBeInTheDocument();
   });
 });

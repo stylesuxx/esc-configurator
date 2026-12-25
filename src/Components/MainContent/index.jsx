@@ -8,12 +8,14 @@ import PropTypes from 'prop-types';
 import Home from '../Home';
 import Flash from '../Flash';
 import Buttonbar from '../Buttonbar';
+import GenericButton from '../Buttonbar/GenericButton';
 import FirmwareSelector from '../FirmwareSelector';
 import Changelog from '../../Components/Changelog';
 import MotorControl from '../../Components/MotorControl';
 
 import { selectSupported } from '../MelodyEditor/melodiesSlice';
 import {
+  selectIsOffline,
   selectIsReading,
   selectIsSelecting,
   selectIsSupported,
@@ -93,6 +95,10 @@ function MainContent({
   onLocalSubmit,
   onAllMotorSpeed,
   onSingleMotorSpeed,
+  onLoadSettings,
+  onSaveSettings,
+  onOpenSettingsFile,
+  onCloseSettingsFile,
   progressReferences,
 }) {
   const { t } = useTranslation('common');
@@ -100,6 +106,7 @@ function MainContent({
 
   const isSelecting = useSelector(selectIsSelecting);
   const isReading = useSelector(selectIsReading);
+  const isOffline = useSelector(selectIsOffline);
 
   const fourWay = useSelector(selectFourWay);
   const open = useSelector(selectOpen);
@@ -155,10 +162,47 @@ function MainContent({
     onSingleMotorSpeed,
   ]);
 
+  if (isOffline) {
+    return (
+      <>
+        <div id="content">
+          <div className="tab toolbar_fixed_bottom">
+            <div className="content_wrapper">
+              <div className="note warning">
+                {t('settingsFileOffline')}
+              </div>
+
+              <Flash
+                flashProgress={progress}
+                onFirmwareDump={onFirmwareDump}
+                progressReferences={progressReferences}
+                unsupported={unsupported}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="button-bar">
+          <div className="buttons-right">
+            <GenericButton
+              onClick={onCloseSettingsFile}
+              text={t('escButtonCloseSettingsFile')}
+            />
+
+            <GenericButton
+              onClick={onSaveSettings}
+              text={t('escButtonSaveSettings')}
+            />
+          </div>
+        </div>
+      </>
+    );
+  }
+
   if (!open) {
     return (
       <>
-        <Home />
+        <Home onOpenSettingsFile={onOpenSettingsFile} />
 
         <Changelog />
       </>
@@ -246,8 +290,10 @@ function MainContent({
       </div>
 
       <Buttonbar
+        onLoadSettings={onLoadSettings}
         onReadSetup={onReadEscs}
         onResetDefaults={onResetDefaultls}
+        onSaveSettings={onSaveSettings}
         onWriteSetup={onWriteSetup}
         showMelodyEditor={showMelodyEditor}
       />
@@ -262,11 +308,15 @@ MainContent.defaultProps = {
 MainContent.propTypes = {
   getBatteryState: PropTypes.func,
   onAllMotorSpeed: PropTypes.func.isRequired,
+  onCloseSettingsFile: PropTypes.func.isRequired,
   onFirmwareDump: PropTypes.func.isRequired,
   onFlashUrl: PropTypes.func.isRequired,
+  onLoadSettings: PropTypes.func.isRequired,
   onLocalSubmit: PropTypes.func.isRequired,
+  onOpenSettingsFile: PropTypes.func.isRequired,
   onReadEscs: PropTypes.func.isRequired,
   onResetDefaultls: PropTypes.func.isRequired,
+  onSaveSettings: PropTypes.func.isRequired,
   onSingleMotorSpeed: PropTypes.func.isRequired,
   onWriteSetup: PropTypes.func.isRequired,
   progress: PropTypes.arrayOf(PropTypes.number),

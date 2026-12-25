@@ -16,6 +16,7 @@ import { getSource } from '../../../../utils/helpers/General';
 
 import { selectSettingsObject } from '../../../AppSettings/settingsSlice';
 import {
+  selectCanEdit,
   selectCanFlash,
   setSelecting,
 } from '../../../../Containers/App/stateSlice';
@@ -35,6 +36,7 @@ const Esc = forwardRef(({
 
   const dispatch = useDispatch();
 
+  const canEdit = useSelector(selectCanEdit);
   const canFlash = useSelector(selectCanFlash);
 
   const {
@@ -115,7 +117,7 @@ const Esc = forwardRef(({
           <SettingsHandler
             descriptions={commonSettingsDescriptions.base}
             directInput={directInput}
-            disabled={!canFlash}
+            disabled={!canEdit}
             onUpdate={updateCommonSettings}
             settings={commonSettings}
           />}
@@ -124,7 +126,7 @@ const Esc = forwardRef(({
           <SettingsHandler
             descriptions={descriptions.base}
             directInput={directInput}
-            disabled={!canFlash}
+            disabled={!canEdit}
             onUpdate={updateSettings}
             settings={settings}
           />}

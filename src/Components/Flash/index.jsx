@@ -11,6 +11,7 @@ import {
   selectConnected,
   selectIndividual,
 } from '../../Containers/App/escsSlice';
+import { selectIsOffline } from '../../Containers/App/stateSlice';
 import { selectSettingsObject } from '../AppSettings/settingsSlice';
 
 import './style.scss';
@@ -25,6 +26,7 @@ function Flash({
 
   const escs = useSelector(selectIndividual);
   const escCount = useSelector(selectConnected);
+  const isOffline = useSelector(selectIsOffline);
   const { disableCommon } = useSelector(selectSettingsObject);
 
   const memoizedEscs = useMemo(() => (
@@ -61,7 +63,7 @@ function Flash({
         <div className="flash__individual">
           {memoizedEscs}
 
-          {escCount !== escs.length &&
+          {!isOffline && escCount !== escs.length &&
             <CountWarning />}
         </div>
       </div>
