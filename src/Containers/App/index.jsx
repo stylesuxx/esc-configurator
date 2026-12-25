@@ -250,6 +250,17 @@ class App extends Component {
         this.addLogMessage('portOpened');
         this.progressReferences = [];
 
+        // Verify the connected device actually speaks the 4way-IF protocol.
+        // MessageNotOkError means the 4way-IF responded (e.g. no ESC on channel 0),
+        // whereas TimeoutError means no 4way-IF device is present (e.g. an FC).
+        try {
+          await this.serial.getFourWayInterfaceInfo(0);
+        } catch (ex) {
+          if (!(ex instanceof MessageNotOkError)) {
+            throw ex;
+          }
+        }
+
         store.dispatch(setOpen(true));
         store.dispatch(setFourWay(true));
       } else {
