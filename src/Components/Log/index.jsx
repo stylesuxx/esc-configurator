@@ -66,35 +66,35 @@ function Log() {
       className={expanded ? 'expanded' : ''}
       id="log"
     >
-      <div className="logswitch">
-        <button
-          onClick={handleSaveLog}
-          type="button"
-        >
-          {t('escButtonSaveLog')}
-        </button>
-
-        <button
-          disabled={isFlashing}
-          onClick={handleClearLog}
-          title={isFlashing ? t('escButtonClearLogFlashing') : undefined}
-          type="button"
-        >
-          {t('escButtonClearLog')}
-        </button>
-
-        <button
-          id="showlog"
-          onClick={toggleExpanded}
-          type="button"
-        >
-          {expanded ? t('hideLog') : t('showLog')}
-        </button>
-      </div>
-
       <div id="scrollicon" />
 
       <div className="wrapper">
+        <div className="logswitch">
+          <button
+            onClick={handleSaveLog}
+            type="button"
+          >
+            {t('escButtonSaveLog')}
+          </button>
+
+          <button
+            disabled={isFlashing}
+            onClick={handleClearLog}
+            title={isFlashing ? t('escButtonClearLogFlashing') : undefined}
+            type="button"
+          >
+            {t('escButtonClearLog')}
+          </button>
+
+          <button
+            id="showlog"
+            onClick={toggleExpanded}
+            type="button"
+          >
+            {expanded ? t('hideLog') : t('showLog')}
+          </button>
+        </div>
+
         {messageElements}
       </div>
     </div>

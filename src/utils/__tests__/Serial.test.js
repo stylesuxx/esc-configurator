@@ -235,4 +235,83 @@ describe('Serial', () => {
     await expect(serial.readAddress(null, null)).rejects.toThrow();
     await expect(serial.readAddress(null, null, 0)).rejects.toThrow();
   });
+
+  it('should open direct 4-way interface when device responds', async() => {
+    const FourWay = require('../FourWay').default;
+    const read = () => ({ value: { byteLength: 50 } });
+    const write = jest.fn();
+
+    port = {
+      open: jest.fn(),
+      close: jest.fn(),
+      writable: {
+        getWriter: () => ({
+          releaseLock: releaseWriteLock,
+          write,
+        }),
+      },
+      readable: {
+        getReader: () => ({
+          releaseLock: releaseReadLock,
+          read,
+          cancel,
+        }),
+      },
+    };
+
+    serial = new Serial(port);
+
+    // Mock FourWay.sendMessagePromised to return a valid interface name response
+    jest.spyOn(FourWay.prototype, 'sendMessagePromised')
+      .mockResolvedValueOnce({ command: 0x32, params: [0x6D, 0x34, 0x77, 0x46, 0x43, 0x49, 0x6E, 0x74, 0x66] }) // cmd_InterfaceGetName
+      .mockResolvedValueOnce({ command: 0x30 }) // cmd_InterfaceTestAlive
+      .mockResolvedValueOnce({ command: 0x31, params: [0x6B] }) // cmd_ProtocolGetVersion
+      .mockResolvedValueOnce({ command: 0x33, params: [0xC8, 0x05] }) // cmd_InterfaceGetVersion
+      .mockResolvedValueOnce({ command: 0x34 }); // cmd_InterfaceSetMode
+
+    const result = await serial.openDirect();
+
+    expect(result).toBe(true);
+    expect(serial.isDirect4Way).toBe(true);
+    expect(port.open).toHaveBeenCalledWith({ baudRate: 38400 });
+
+    jest.restoreAllMocks();
+  });
+
+  it('should return false from openDirect when no 4-way device responds', async() => {
+    const FourWay = require('../FourWay').default;
+    const read = () => ({ value: { byteLength: 50 } });
+    const write = jest.fn();
+
+    port = {
+      open: jest.fn(),
+      close: jest.fn(),
+      writable: {
+        getWriter: () => ({
+          releaseLock: releaseWriteLock,
+          write,
+        }),
+      },
+      readable: {
+        getReader: () => ({
+          releaseLock: releaseReadLock,
+          read,
+          cancel,
+        }),
+      },
+    };
+
+    serial = new Serial(port);
+
+    // Mock FourWay.sendMessagePromised to throw (no 4-way device responds)
+    jest.spyOn(FourWay.prototype, 'sendMessagePromised')
+      .mockRejectedValueOnce(new Error('Timed out after 1000ms'));
+
+    const result = await serial.openDirect();
+
+    expect(result).toBe(false);
+    expect(serial.isDirect4Way).toBe(false);
+
+    jest.restoreAllMocks();
+  });
 });

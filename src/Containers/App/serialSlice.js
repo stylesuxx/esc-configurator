@@ -6,6 +6,7 @@ const initialState = {
   connected: false,
   fourWay: false,
   hasSerial: false,
+  interfaceMode: 'FC_PASSTHROUGH',
   open: false,
   portNames: [],
 };
@@ -29,6 +30,9 @@ export const serialSlice = createSlice({
     setHasSerial: (state, action) => {
       state.hasSerial = action.payload;
     },
+    setInterfaceMode: (state, action) => {
+      state.interfaceMode = action.payload;
+    },
     setOpen: (state, action) => {
       state.open = action.payload;
     },
@@ -44,6 +48,7 @@ export const {
   setConnected,
   setFourWay,
   setHasSerial,
+  setInterfaceMode,
   setOpen,
   setPortNames,
   reset,
@@ -54,6 +59,7 @@ export const selectChecked = (state) => state.serial.checked;
 export const selectConnected = (state) => state.serial.connected;
 export const selectFourWay = (state) => state.serial.fourWay;
 export const selectHasSerial = (state) => state.serial.hasSerial;
+export const selectInterfaceMode = (state) => state.serial.interfaceMode;
 export const selectOpen = (state) => state.serial.open;
 export const selectPortNames = (state) => state.serial.portNames;
 

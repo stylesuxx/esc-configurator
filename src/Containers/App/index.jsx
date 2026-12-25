@@ -130,7 +130,6 @@ class App extends Component {
   }
 
   serialConnectHandler = async() => {
-    this.serial = undefined;
     let connected = false;
 
     const ports = await this.serialApi.getPorts();
@@ -139,8 +138,11 @@ class App extends Component {
       this.addLogMessage('pluggedIn');
       connected = true;
 
-      // Set the first  serial port as the active one
-      this.serial = new Serial(ports[0]);
+      // Only create a Serial instance if we don't already have one:
+      // this preserves the port the user selected via the port picker.
+      if(!this.serial) {
+        this.serial = new Serial(ports[0]);
+      }
     }
 
     const portNames = ports.map((item) => {
@@ -238,119 +240,136 @@ class App extends Component {
     store.dispatch(setConnecting(true));
 
     const serial = store.getState().serial;
-    try {
-      await this.serial.open(serial.baudRate);
-      this.serial.setLogCallback(this.addLogMessage);
-      this.addLogMessage('portOpened');
-      this.progressReferences = [];
+    const interfaceMode = serial.interfaceMode;
 
-      /* Send a reset of the 4 way interface, just in case it was not cleanly
-       * disconnected before.
-       *
-       * Unfortunately this convenience feature can not be used, since on EMU
-       * it might lead to the ESCs being wiped.
-       */
-      // await this.serial.exitFourWayInterface();
-    } catch (e) {
+    try {
+      if (interfaceMode === 'ARDUINO_4WAY') {
+        // Arduino 4-way interface: lock baud to 38400, no MSP init
+        await this.serial.openDirect();
+        this.serial.setLogCallback(this.addLogMessage);
+        this.addLogMessage('portOpened');
+        this.progressReferences = [];
+
+        // Verify the connected device actually speaks the 4way-IF protocol.
+        // MessageNotOkError means the 4way-IF responded (e.g. no ESC on channel 0),
+        // whereas TimeoutError means no 4way-IF device is present (e.g. an FC).
+        try {
+          await this.serial.getFourWayInterfaceInfo(0);
+        } catch (ex) {
+          if (!(ex instanceof MessageNotOkError)) {
+            throw ex;
+          }
+        }
+
+        store.dispatch(setOpen(true));
+        store.dispatch(setFourWay(true));
+      } else {
+        // FC Passthrough: open at user-selected baud rate
+        await this.serial.open(serial.baudRate);
+        this.serial.setLogCallback(this.addLogMessage);
+        this.addLogMessage('portOpened');
+        this.progressReferences = [];
+
+        /* Send a reset of the 4 way interface, just in case it was not cleanly
+         * disconnected before.
+         *
+         * Unfortunately this convenience feature can not be used, since on EMU
+         * it might lead to the ESCs being wiped.
+         */
+        // await this.serial.exitFourWayInterface();
+
+        let apiVersion = null;
+
+        try {
+          apiVersion = await this.getApiVersion();
+        } catch(e) {
+          if (e instanceof TimeoutError) {
+            let hasResets = false;
+            let inPassthrough = false;
+            let i = 0;
+
+            try {
+              while ((await this.serial.getFourWayInterfaceInfo(i))) {
+                await this.serial.resetFourWayInterface(i);
+                i += 1;
+              }
+            } catch (ex) {
+              if (!(ex instanceof MessageNotOkError)) {
+                this.addLogMessage('resetEscFailedPowerCycle', { index: i + 1 });
+                throw ex;
+              }
+
+              inPassthrough = true;
+            } finally {
+              hasResets = i > 0;
+            }
+
+            if (hasResets || inPassthrough) {
+              await this.serial.exitFourWayInterface(true);
+            }
+
+            apiVersion = await this.getApiVersion();
+          } else {
+            throw e;
+          }
+        }
+
+        this.addLogMessage('mspApiVersion', { version: apiVersion.apiVersion });
+
+        const fcVariant = await this.askAgainOnTimeout(() => this.serial.getFcVariant());
+        const fcVersion = await this.askAgainOnTimeout(() => this.serial.getFcVersion());
+        this.addLogMessage('mspFcInfo', {
+          id: fcVariant.flightControllerIdentifier,
+          version: fcVersion.flightControllerVersion,
+        });
+
+        const buildInfo = await this.askAgainOnTimeout(() => this.serial.getBuildInfo());
+        this.addLogMessage('mspBuildInfo', { info: buildInfo.buildInfo });
+
+        const boardInfo = await this.askAgainOnTimeout(() => this.serial.getBoardInfo());
+        this.addLogMessage('mspBoardInfo', {
+          identifier: boardInfo.boardIdentifier,
+          version: boardInfo.boardVersion,
+        });
+
+        const uid = (await this.askAgainOnTimeout(() => this.serial.getUid())).uid;
+        let uidHex = 0;
+        for (let i = 0; i < uid.length; i += 1) {
+          uidHex += uid[i].toString(16);
+        }
+        this.addLogMessage('mspUid', { id: uidHex });
+
+        let motorData = await this.askAgainOnTimeout(() => this.serial.getMotorData());
+        motorData = motorData.filter((motor) => motor > 0);
+
+        const features = await this.askAgainOnTimeout(() => this.serial.getFeatures());
+        store.dispatch(setMspFeatures(features));
+
+        TagManager.dataLayer({
+          dataLayer: {
+            event: "FlightController",
+            flightController: {
+              mspVersion: apiVersion.apiVersion,
+              firmwareName: fcVariant.flightControllerIdentifier,
+              firmwareVersion: fcVersion.flightControllerVersion,
+              firmwareBuild: buildInfo.buildInfo,
+            },
+          },
+        });
+
+        store.dispatch(setOpen(true));
+        store.dispatch(setConnectedEscs(motorData.length));
+      }
+    } catch(e) {
       console.debug(e);
 
       try {
         this.serial.close();
-      } catch(e) {
-        console.debug(e);
+      } catch(e2) {
+        console.debug(e2);
       }
 
-      this.addLogMessage('portUsed');
-
-      return;
-    }
-
-    try {
-      let apiVersion = null;
-
-      try {
-        apiVersion = await this.getApiVersion();
-      } catch(e) {
-        if (e instanceof TimeoutError) {
-          let hasResets = false;
-          let inPassthrough = false;
-          let i = 0;
-
-          try {
-            while ((await this.serial.getFourWayInterfaceInfo(i))) {
-              await this.serial.resetFourWayInterface(i);
-              i += 1;
-            }
-          } catch (ex) {
-            if (!(ex instanceof MessageNotOkError)) {
-              this.addLogMessage('resetEscFailedPowerCycle', { index: i + 1 });
-              throw ex;
-            }
-
-            inPassthrough = true;
-          } finally {
-            hasResets = i > 0;
-          }
-
-          if (hasResets || inPassthrough) {
-            await this.serial.exitFourWayInterface(true);
-          }
-
-          apiVersion = await this.getApiVersion();
-        } else {
-          throw e;
-        }
-      }
-
-      this.addLogMessage('mspApiVersion', { version: apiVersion.apiVersion });
-
-      const fcVariant = await this.askAgainOnTimeout(() => this.serial.getFcVariant());
-      const fcVersion = await this.askAgainOnTimeout(() => this.serial.getFcVersion());
-      this.addLogMessage('mspFcInfo', {
-        id: fcVariant.flightControllerIdentifier,
-        version: fcVersion.flightControllerVersion,
-      });
-
-      const buildInfo = await this.askAgainOnTimeout(() => this.serial.getBuildInfo());
-      this.addLogMessage('mspBuildInfo', { info: buildInfo.buildInfo });
-
-      const boardInfo = await this.askAgainOnTimeout(() => this.serial.getBoardInfo());
-      this.addLogMessage('mspBoardInfo', {
-        identifier: boardInfo.boardIdentifier,
-        version: boardInfo.boardVersion,
-      });
-
-      const uid = (await this.askAgainOnTimeout(() => this.serial.getUid())).uid;
-      let uidHex = 0;
-      for (let i = 0; i < uid.length; i += 1) {
-        uidHex += uid[i].toString(16);
-      }
-      this.addLogMessage('mspUid', { id: uidHex });
-
-      let motorData = await this.askAgainOnTimeout(() => this.serial.getMotorData());
-      motorData = motorData.filter((motor) => motor > 0);
-
-      const features = await this.askAgainOnTimeout(() => this.serial.getFeatures());
-      store.dispatch(setMspFeatures(features));
-
-      TagManager.dataLayer({
-        dataLayer: {
-          event: "FlightController",
-          flightController: {
-            mspVersion: apiVersion.apiVersion,
-            firmwareName: fcVariant.flightControllerIdentifier,
-            firmwareVersion: fcVersion.flightControllerVersion,
-            firmwareBuild: buildInfo.buildInfo,
-          },
-        },
-      });
-
-      store.dispatch(setOpen(true));
-      store.dispatch(setConnectedEscs(motorData.length));
-    } catch(e) {
-      this.serial.close();
       this.addLogMessage('initializationFailed');
-
       console.log(e);
     }
 
@@ -511,36 +530,46 @@ class App extends Component {
 
     store.dispatch(setReading(true));
 
-    // Prevent reading if radio is detected to be on and not connected yet
-    if(!escs.connected) {
-      const status = await this.serial.getStatus();
-      if(!status.armingDisableFlagsReasons.RX_FAILSAFE) {
-        this.addLogMessage('radioOn');
-        store.dispatch(setReading(false));
-
-        return;
-      }
-    }
-
-    try {
-      if(this.lastConnected === 0) {
-        const escs = await this.serial.enable4WayInterface();
-        connected = escs.connectedESCs;
-
+    if (this.serial.isDirect4Way) {
+      // Direct 4-way interface: no MSP, no radio check, single ESC on channel 0
+      try {
         await this.serial.startFourWayInterface();
-
-        /* Give the ESCs some time to boot - it might take longer if they
-         * are playing a startup melody.
-         */
-        await delay(1200);
-      } else {
-        connected = this.lastConnected;
+        connected = 1;
+      } catch(e) {
+        fourWay = false;
+        this.addLogMessage('fourWayFailed');
+        console.debug(e);
       }
-    } catch(e) {
-      fourWay = false;
+    } else {
+      // Prevent reading if radio is detected to be on and not connected yet
+      if(!escs.connected) {
+        const status = await this.serial.getStatus();
+        if(!status.armingDisableFlagsReasons.RX_FAILSAFE) {
+          this.addLogMessage('radioOn');
+          store.dispatch(setReading(false));
 
-      this.addLogMessage('fourWayFailed');
-      console.debug(e);
+          return;
+        }
+      }
+
+      try {
+        if(this.lastConnected === 0) {
+          const escs = await this.serial.enable4WayInterface();
+          connected = escs.connectedESCs;
+
+          await this.serial.startFourWayInterface();
+
+          // Note: openDirect() already waits 1500 ms for the Arduino to reset
+          // when the port opens. No additional delay is needed here.
+        } else {
+          connected = this.lastConnected;
+        }
+      } catch(e) {
+        fourWay = false;
+
+        this.addLogMessage('fourWayFailed');
+        console.debug(e);
+      }
     }
 
     this.addLogMessage('readEscs', { connected });
